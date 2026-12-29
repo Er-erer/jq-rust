@@ -1,0 +1,64 @@
+name: Kelivo Liquid Glass APK
+
+on:
+  push:
+    branches: [kelivo-liquidglass]
+  workflow_dispatch:
+
+jobs:
+  android:
+    name: Build Kelivo liquid glass APK
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout patch
+        uses: actions/checkout@v4
+        with:
+          path: patch-repo
+
+      - name: Clone Kelivo upstream at pinned commit
+        run: |
+          git clone https://github.com/Chevey339/kelivo.git kelivo
+          cd kelivo
+          git checkout 3ef8fec5673759c6572f479642d42dd3055ea688
+
+      - name: Apply liquid glass patch
+        run: cp -rv patch-repo/patch/. kelivo/
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: zulu
+          java-version: '17'
+          cache: gradle
+
+      - name: Install Flutter master
+        uses: subosito/flutter-action@v2
+        with:
+          channel: master
+          cache: true
+
+      - name: Inject empty fallback
+        working-directory: kelivo
+        run: |
+          mkdir -p lib/secrets
+          printf "const String siliconflowFallbackKey = '';\n" > lib/secrets/fallback.dart
+
+      - name: Build APK arm64
+        working-directory: kelivo
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64
+
+      - name: Rename APK
+        working-directory: kelivo
+        run: |
+          cd build/app/outputs/flutter-apk
+          ls -lh
+          cp app-arm64-v8a-release.apk Kelivo-liquidglass-arm64-v8a.apk
+
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Kelivo-liquidglass-arm64-v8a
+          path: kelivo/build/app/outputs/flutter-apk/Kelivo-liquidglass-arm64-v8a.apk
+          if-no-files-found: error
