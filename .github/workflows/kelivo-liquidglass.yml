@@ -47,7 +47,7 @@ jobs:
 
       - name: Build APK arm64
         working-directory: kelivo
-        run: flutter build apk --release --split-per-abi --target-platform android-arm64
+        run: flutter build apk --release --split-per-abi --target-platform android-arm64 --android-skip-build-dependency-validation
 
       - name: Rename APK
         working-directory: kelivo
